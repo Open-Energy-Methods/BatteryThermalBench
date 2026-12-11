@@ -26,3 +26,12 @@ The original Battery Intelligence Lab 2C, 4C, 6C, 8C and 10C electrical MAT file
 - [Synthetic regression tests](tests/test_audit_pouch_cell_thermal.py)
 
 No model has been calibrated; no independent thermal-model validation or cooling-system comparison exists. No raw third-party data are vendored.
+
+## R1.1 measured-data qualification, executed 2026-12-11
+- [Executed source-array audit and exact upstream provenance](research/R1_1_EXECUTED_HIGH_RATE_QC_RESULTS.md)
+- [Manual review of Kumtepeli et al. (2026) primary paper](research/PAPER_KUMTEPELI_2026_PRIMARY_MANUAL_AUDIT.md)
+- [Detailed nonfinite terminal-row and IR reference-temperature diagnostics](scripts/investigate_pouch_anomalies.py)
+- [Best-possible uniform-surface temperature representation benchmark](scripts/spatial_uniform_oracle.py)
+- [Reproducible upstream-data GitHub Actions workflow](.github/workflows/upstream-data-audit.yml)
+
+The original 2C and 10C discharge arrays contain one nonfinite terminal voltage/current row each, not a fully invalid experiment. The electrical-file fourth-temperature channel is **not yet qualified as mean battery surface temperature**; measured surface arrays are provided in `ExpIR.mat`. The paper's ambient reference temperature measurement is a likely explanation, requiring source-code confirmation.
