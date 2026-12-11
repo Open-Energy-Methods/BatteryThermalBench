@@ -9,6 +9,8 @@ on:
       - "scripts/pulse_transfer_study.py"
       - "scripts/pulse_energy_ledger.py"
       - "scripts/fit_pulse_thermal.py"
+      - "scripts/pulse_thermal_transfer.py"
+      - "tests/test_pulse_thermal_transfer.py"
       - "tests/test_pulse_thermal_fit.py"
       - "tests/test_pulse_energy_ledger.py"
       - "tests/test_pulse_transfer_study.py"
@@ -56,6 +58,8 @@ jobs:
         run: python project/scripts/pulse_energy_ledger.py upstream/data output/pulse_transfer.json --output output/pulse_energy_ledger.json
       - name: Conditional shared thermal identification against measured IR
         run: python project/scripts/fit_pulse_thermal.py upstream/data output/pulse_transfer.json --output output/conditional_thermal_fit.json
+      - name: Frozen cross-rate electro-thermal prediction
+        run: python project/scripts/pulse_thermal_transfer.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/thermal_transfer.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
