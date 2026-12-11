@@ -5,6 +5,8 @@ on:
       - ".github/workflows/upstream-data-audit.yml"
       - "scripts/audit_pouch_cell_thermal.py"
       - "scripts/investigate_pouch_anomalies.py"
+      - "scripts/spatial_uniform_oracle.py"
+      - "tests/test_spatial_uniform_oracle.py"
   workflow_dispatch:
 jobs:
   audit:
@@ -35,13 +37,15 @@ jobs:
         run: python -m pip install numpy scipy pytest
       - name: Verify synthetic QC tests
         working-directory: project
-        run: python -m pytest -q tests/test_audit_pouch_cell_thermal.py
+        run: python -m pytest -q tests/test_audit_pouch_cell_thermal.py tests/test_spatial_uniform_oracle.py
       - name: Audit original published MAT files
         run: |
           mkdir -p output
           python project/scripts/audit_pouch_cell_thermal.py upstream/data/exp --output output/pouch_cell_audit.json
       - name: Diagnose missing values and IR/IVIUM index consistency
         run: python project/scripts/investigate_pouch_anomalies.py upstream/data/exp --output output/pouch_cell_anomaly_diagnostics.json
+      - name: Quantify measured spatial nonuniformity lower bound
+        run: python project/scripts/spatial_uniform_oracle.py upstream/data/exp --output output/spatial_uniform_oracle.json
       - name: Aggregate QC results and upstream provenance
         run: |
           python - <<'PY'
