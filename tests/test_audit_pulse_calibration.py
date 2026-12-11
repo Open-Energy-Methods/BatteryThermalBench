@@ -55,9 +55,9 @@ def test_case_with_nonlast_time_axis(tmp_path):
     r = audit_case(tmp_path, 30, 8, 50)
     assert r["ir_shape"] == [9, 8, 6]
     assert r["role"] == "CALIBRATION_CANDIDATE"
-    assert r["candidate_seconds_per_sample_assuming_nominal_active_duration"] == 25
+    assert r["candidate_seconds_per_sample_assuming_half_period"] == 12.5
     assert r["ir_minus_channel4_mean_C"] == pytest.approx(2)
-    assert r["timing_status"].startswith("UNVERIFIED")
+    assert r["timing_status"].startswith("PROTOCOL_INFERRED")
 
 
 def test_missing_cases_flagged_without_accessing_cc(tmp_path):

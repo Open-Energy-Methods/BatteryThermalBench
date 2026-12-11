@@ -108,7 +108,7 @@ def audit(data):
         if not np.isfinite(e).all() or not np.all(np.diff(e[:,0])==1):
             raise ValueError("unqualified signals")
         i,v=e[:,2],e[:,1]
-        z=soc/100+np.r_[0,np.cumsum(i[:-1])*2/(9*3600)]
+        z=soc/100+np.r_[0,np.cumsum(i[:-1])*1/(9*3600)]
         for mode in ("midpoint","directional"):
             u=ocp_values(z,i,ch,dc,mode)
             for rc in (False,True):
@@ -116,7 +116,7 @@ def audit(data):
                                 "soc_range":[float(z.min()),float(z.max())],
                                 **fit_case(i,v,u,rc)})
     return {"qualification":"CONDITIONAL_PULSE_FIT_NOT_VALIDATED",
-            "assumptions":["z=1-source_coordinate","pulse dt=2 s inferred",
+            "assumptions":["z=1-source_coordinate","pulse dt=1 s inferred from full period / two half cycles",
             "nominal initial SOC and capacity","left-held current",
             "no temperature correction","common fitted voltage bias",
             "directional pseudo-OCP switches immediately; not physical hysteresis dynamics"],

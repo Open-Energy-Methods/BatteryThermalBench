@@ -90,16 +90,16 @@ def audit_case(folder: Path, soc: int, rate: int, duration: int) -> dict:
                 if x["state"] and not x["touches_record_boundary"]]
     mean = ir.mean(axis=(0, 1))
     # A conditional timing consistency diagnostic, not a confirmed clock.
-    candidate = duration / float(np.median(interior)) if interior else None
+    candidate = (duration / 2) / float(np.median(interior)) if interior else None
     return {"case": f"{soc}SOC/{rate}C{duration}s",
             "role": "CALIBRATION_CANDIDATE" if rate == 8 else "PULSE_DIAGNOSTIC_ONLY",
             "source_sha256": {"electrical": sha256(epath), "ir": sha256(ipath)},
             "n_samples": len(e), "ir_shape": list(ir.shape),
             "sample_step_min": float(step.min()), "sample_step_max": float(step.max()),
-            "nominal_current_A": rate * CAPACITY_AH, "nominal_pulse_seconds": duration,
+            "nominal_current_A": rate * CAPACITY_AH, "nominal_full_period_seconds": duration,
             "segments": runs, "interior_active_segment_samples": interior,
-            "candidate_seconds_per_sample_assuming_nominal_active_duration": candidate,
-            "timing_status": "UNVERIFIED; DO NOT USE FOR SI PARAMETER FITTING",
+            "candidate_seconds_per_sample_assuming_half_period": candidate,
+            "timing_status": "PROTOCOL_INFERRED; TIMESTAMP NOT VERIFIED",
             "voltage_range_V": [float(e[:,1].min()), float(e[:,1].max())],
             "current_range_A": [float(e[:,2].min()), float(e[:,2].max())],
             "channel4_range_C": [float(e[:,3].min()), float(e[:,3].max())],
