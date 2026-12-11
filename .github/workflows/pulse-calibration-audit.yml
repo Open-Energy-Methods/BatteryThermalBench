@@ -5,6 +5,9 @@ on:
       - "scripts/audit_pulse_calibration.py"
       - "scripts/audit_parameter_sources.py"
       - "scripts/sample_domain_ecm.py"
+      - "scripts/fit_pulse_ecm.py"
+      - "scripts/thermal_energy_kernel.py"
+      - "tests/test_ecm_thermal_kernels.py"
       - "tests/test_parameter_identification.py"
       - "tests/test_audit_pulse_calibration.py"
       - ".github/workflows/pulse-calibration-audit.yml"
@@ -39,6 +42,8 @@ jobs:
           python project/scripts/audit_pulse_calibration.py upstream/data/exp --output output/pulse_qc.json
       - name: Audit source parameter tables and electrical reversals
         run: python project/scripts/audit_parameter_sources.py upstream/data --output output/parameter_sources.json
+      - name: Conditional pulse-only electrical identification
+        run: python project/scripts/fit_pulse_ecm.py upstream/data --output output/conditional_ecm.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
