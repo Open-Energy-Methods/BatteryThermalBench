@@ -35,3 +35,6 @@ No model has been calibrated; no independent thermal-model validation or cooling
 - [Reproducible upstream-data GitHub Actions workflow](.github/workflows/upstream-data-audit.yml)
 
 The original 2C and 10C discharge arrays contain one nonfinite terminal voltage/current row each, not a fully invalid experiment. The electrical-file fourth-temperature channel is **not yet qualified as mean battery surface temperature**; measured surface arrays are provided in `ExpIR.mat`. The paper's ambient reference temperature measurement is a likely explanation, requiring source-code confirmation.
+
+## R1.2 — experimentally observed IR nonuniformity (executed)
+[Measured 2C–10C IR means, spatial representation lower bound, terminal-sample QC, and original-paper methodology](research/R1_2_MEASURED_SPATIAL_BENCHMARK.md). This is **an experimental-data analysis and a nonpredictive spatial-oracle benchmark**, not an electro-thermal simulation or cooling validation. Reproduction: [GitHub Actions run 48806327378](https://github.com/Open-Energy-Methods/BatteryThermalBench/actions/runs/48806327378).
