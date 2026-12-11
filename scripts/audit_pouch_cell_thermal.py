@@ -42,27 +42,32 @@ def check_electrical(path: Path) -> tuple[dict, np.ndarray]:
     key, data = read_numeric_array(path, 2)
     if data.shape[0] < 2:
         raise ValueError(f"{path}: fewer than two observations")
-    if not np.isfinite(data).all():
-        raise ValueError(f"{path}: nonfinite electrical or temperature samples")
+    finite = np.isfinite(data)
+    terminal_invalid_vi = (not finite.all()
+        and finite[:-1].all() and finite[-1, 0] and finite[-1, 3]
+        and not finite[-1, 1] and not finite[-1, 2])
+    if not finite.all() and not terminal_invalid_vi:
+        raise ValueError(f"{path}: unqualified nonfinite electrical or temperature samples")
     sample, voltage, current, mean_temp = (data[:, i].astype(float) for i in range(4))
     diffs = np.diff(sample)
-    flags = []
+    flags = ["TERMINAL_ROW_VOLTAGE_CURRENT_NONFINITE"] if terminal_invalid_vi else []
     if not (diffs > 0).all():
         flags.append("NONMONOTONIC_SAMPLE_INDEX")
     if not np.allclose(diffs, diffs[0], rtol=0, atol=1e-8):
         flags.append("NONUNIFORM_SAMPLE_INDEX")
-    if (voltage <= 0).any() or (voltage > 6).any():
+    if (voltage[np.isfinite(voltage)] <= 0).any() or (voltage[np.isfinite(voltage)] > 6).any():
         flags.append("VOLTAGE_RANGE_REVIEW")
     if (mean_temp < -40).any() or (mean_temp > 120).any():
         flags.append("TEMPERATURE_RANGE_REVIEW")
-    if np.sign(current.min()) != np.sign(current.max()):
+    if np.sign(np.nanmin(current)) != np.sign(np.nanmax(current)):
         flags.append("CURRENT_SIGN_CHANGE")
     result = {
         "file": str(path), "sha256": sha256_file(path), "variable": key,
         "shape": list(data.shape), "sample_first": float(sample[0]),
         "sample_last": float(sample[-1]), "sample_step_median": float(np.median(diffs)),
-        "voltage_min_V": float(voltage.min()), "voltage_max_V": float(voltage.max()),
-        "current_min_A": float(current.min()), "current_max_A": float(current.max()),
+        "voltage_min_V": float(np.nanmin(voltage)), "voltage_max_V": float(np.nanmax(voltage)),
+        "current_min_A": float(np.nanmin(current)), "current_max_A": float(np.nanmax(current)),
+        "qualified_electrical_rows": int(np.isfinite(voltage * current).sum()),
         "temperature_min_C": float(mean_temp.min()),
         "temperature_max_C": float(mean_temp.max()), "flags": flags,
         "sample_is_elapsed_seconds": "UNVERIFIED",
