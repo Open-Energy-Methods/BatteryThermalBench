@@ -18,3 +18,11 @@ The repository is not affiliated with or endorsed by DTU or the MSCA TRAIN-FAST 
 - [Reproducible structural audit script](scripts/audit_oxford_structural.py)
 
 - [R1 dataset qualification tranche 02: 10C spatial thermography, P42A pulse measurements, Chen, pack and core sensors](research/R1_DATASET_QUALIFICATION_TRANCHE_02.md)
+
+## R1.1 — high-rate experimental-source qualification (2026-12-11)
+The original Battery Intelligence Lab 2C, 4C, 6C, 8C and 10C electrical MAT files and the 10C IR MAT file have been verified as GitHub objects, but **not yet numerically reproduced locally**.
+- [Experimental source-file verification and scientific decision](research/R1_1_HIGH_RATE_SOURCE_AUDIT.md)
+- [Read-only MATLAB data QC script](scripts/audit_pouch_cell_thermal.py)
+- [Synthetic regression tests](tests/test_audit_pouch_cell_thermal.py)
+
+No model has been calibrated; no independent thermal-model validation or cooling-system comparison exists. No raw third-party data are vendored.
