@@ -1,0 +1,65 @@
+name: Reproduce upstream high-rate data audit
+on:
+  push:
+    paths:
+      - ".github/workflows/upstream-data-audit.yml"
+      - "scripts/audit_pouch_cell_thermal.py"
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout BatteryThermalBench audit code
+        uses: actions/checkout@v4
+        with:
+          path: project
+      - name: Checkout original published data repository
+        uses: actions/checkout@v4
+        with:
+          repository: Battery-Intelligence-Lab/pouch-cell-thermal
+          ref: main
+          path: upstream
+      - name: Capture upstream revision
+        run: |
+          cd upstream
+          git rev-parse HEAD | tee ../upstream-commit.txt
+          git status --short
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install audit dependencies
+        run: python -m pip install numpy scipy pytest
+      - name: Verify synthetic QC tests
+        working-directory: project
+        run: python -m pytest -q tests/test_audit_pouch_cell_thermal.py
+      - name: Audit original published MAT files
+        run: |
+          mkdir -p output
+          python project/scripts/audit_pouch_cell_thermal.py upstream/data/exp --output output/pouch_cell_audit.json
+      - name: Aggregate QC results and upstream provenance
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("output/pouch_cell_audit.json")
+          r=json.loads(p.read_text())
+          counts={}
+          for case in r["cases"]:
+              counts[case["status"]]=counts.get(case["status"],0)+1
+          summary={"upstream_commit":pathlib.Path("upstream-commit.txt").read_text().strip(),
+                   "case_status_counts":counts, "case_count":len(r["cases"])}
+          pathlib.Path("output/summary.json").write_text(json.dumps(summary,indent=2)+"\n")
+          print(json.dumps(summary,indent=2))
+          PY
+      - name: Upload derived QC metadata only (no raw third-party data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r1-1-source-qc
+          path: |
+            output/*.json
+            upstream-commit.txt
+          if-no-files-found: warn
+          retention-days: 30
