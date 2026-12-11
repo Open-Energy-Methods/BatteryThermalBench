@@ -53,3 +53,34 @@ def test_missing_cases_not_silently_ignored(tmp_path: Path):
     report = audit(tmp_path)
     assert len(report["cases"]) == 10
     assert all(c["status"] == "MISSING_ELECTRICAL" for c in report["cases"])
+
+
+def test_terminal_nonfinite_voltage_and_current_are_flagged(tmp_path: Path):
+    path = tmp_path / "Expivium.mat"
+    a = np.column_stack((
+        np.arange(6, dtype=float),
+        np.linspace(3.1, 3.9, 6),
+        np.full(6, -8.0),
+        np.linspace(25, 28, 6)
+    ))
+    a[-1, 1:3] = np.nan
+    savemat(path, {"Expivium": a})
+    result, _ = check_electrical(path)
+    assert result["qualified_electrical_rows"] == 5
+    assert "TERMINAL_ROW_VOLTAGE_CURRENT_NONFINITE" in result["flags"]
+    assert np.isfinite(result["voltage_max_V"])
+
+
+def test_internal_nonfinite_fails_closed(tmp_path: Path):
+    path = tmp_path / "Expivium.mat"
+    a = np.column_stack((
+        np.arange(6, dtype=float),
+        np.linspace(3.1, 3.9, 6),
+        np.full(6, -8.0),
+        np.linspace(25, 28, 6)
+    ))
+    a[2, 1] = np.nan
+    savemat(path, {"Expivium": a})
+    import pytest
+    with pytest.raises(ValueError, match="unqualified nonfinite"):
+        check_electrical(path)
