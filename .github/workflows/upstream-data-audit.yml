@@ -52,6 +52,24 @@ jobs:
                    "case_status_counts":counts, "case_count":len(r["cases"])}
           pathlib.Path("output/summary.json").write_text(json.dumps(summary,indent=2)+"\n")
           print(json.dumps(summary,indent=2))
+          for case in r["cases"]:
+              el=case.get("electrical", {})
+              ir=case.get("infrared", {})
+              print(json.dumps({
+                  "case": f"{case['c_rate_label']}C/{case['mode']}",
+                  "status": case["status"],
+                  "exception": case.get("error"),
+                  "rows": el.get("shape", [None])[0],
+                  "electrical_flags": el.get("flags", []),
+                  "sample_step": el.get("sample_step_median"),
+                  "voltage_range_V": [el.get("voltage_min_V"),el.get("voltage_max_V")],
+                  "current_range_A": [el.get("current_min_A"),el.get("current_max_A")],
+                  "temperature_range_C": [el.get("temperature_min_C"),el.get("temperature_max_C")],
+                  "ir_shape": ir.get("shape"),
+                  "ir_time_axis": ir.get("time_axis"),
+                  "ir_flags": ir.get("flags", []),
+                  "ir_spatial_range_C": ir.get("frame_spatial_range_C")
+              }))
           PY
       - name: Upload derived QC metadata only (no raw third-party data)
         if: always()
