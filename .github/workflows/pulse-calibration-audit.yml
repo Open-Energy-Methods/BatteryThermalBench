@@ -1,0 +1,88 @@
+name: R1.3 pulse calibration audit
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_pulse_calibration.py"
+      - "scripts/audit_parameter_sources.py"
+      - "scripts/sample_domain_ecm.py"
+      - "scripts/fit_pulse_ecm.py"
+      - "scripts/pulse_transfer_study.py"
+      - "scripts/pulse_energy_ledger.py"
+      - "scripts/fit_pulse_thermal.py"
+      - "scripts/pulse_thermal_transfer.py"
+      - "scripts/cc_frozen_benchmark.py"
+      - "scripts/sheet_thermal_fvm.py"
+      - "scripts/ir_observation.py"
+      - "scripts/pulse_spatial_comparison.py"
+      - "scripts/collector_heat.py"
+      - "scripts/distributed_source_study.py"
+      - "tests/test_collector_heat.py"
+      - "tests/test_ir_observation.py"
+      - "scripts/verify_sheet_thermal.py"
+      - "tests/test_sheet_thermal_fvm.py"
+      - "tests/test_cc_frozen_benchmark.py"
+      - "tests/test_pulse_thermal_transfer.py"
+      - "tests/test_pulse_thermal_fit.py"
+      - "tests/test_pulse_energy_ledger.py"
+      - "tests/test_pulse_transfer_study.py"
+      - "scripts/thermal_energy_kernel.py"
+      - "tests/test_ecm_thermal_kernels.py"
+      - "tests/test_parameter_identification.py"
+      - "tests/test_audit_pulse_calibration.py"
+      - ".github/workflows/pulse-calibration-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pulse-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: project
+      - uses: actions/checkout@v4
+        with:
+          repository: Battery-Intelligence-Lab/pouch-cell-thermal
+          ref: 83054d013b288f01e1afa2da7935e0a6a67c6bc6
+          path: upstream
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install numpy scipy pytest openpyxl
+      - name: Verify tests
+        working-directory: project
+        run: python -m pytest -q
+      - name: Record revision and audit pulse files
+        run: |
+          mkdir -p output
+          git -C upstream rev-parse HEAD | tee output/upstream-commit.txt
+          test "$(cat output/upstream-commit.txt)" = "83054d013b288f01e1afa2da7935e0a6a67c6bc6"
+          python project/scripts/audit_pulse_calibration.py upstream/data/exp --output output/pulse_qc.json
+      - name: Audit source parameter tables and electrical reversals
+        run: python project/scripts/audit_parameter_sources.py upstream/data --output output/parameter_sources.json
+      - name: Conditional pulse-only electrical identification
+        run: python project/scripts/fit_pulse_ecm.py upstream/data --output output/conditional_ecm.json
+      - name: Corrected-clock cross-rate pulse transfer diagnostics
+        run: python project/scripts/pulse_transfer_study.py upstream/data --output output/pulse_transfer.json
+      - name: Conditional pulse electrical work ledger
+        run: python project/scripts/pulse_energy_ledger.py upstream/data output/pulse_transfer.json --output output/pulse_energy_ledger.json
+      - name: Conditional shared thermal identification against measured IR
+        run: python project/scripts/fit_pulse_thermal.py upstream/data output/pulse_transfer.json --output output/conditional_thermal_fit.json
+      - name: Frozen cross-rate electro-thermal prediction
+        run: python project/scripts/pulse_thermal_transfer.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/thermal_transfer.json
+      - name: Frozen full-profile constant-current evaluation
+        run: python project/scripts/cc_frozen_benchmark.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/cc_frozen_benchmark.json
+      - name: Synthetic spatial thermal solver verification
+        run: python project/scripts/verify_sheet_thermal.py --output output/sheet_verification.json
+      - name: Conditional spatial IR field comparison
+        run: python project/scripts/pulse_spatial_comparison.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/spatial_comparison.json
+      - name: Frozen distributed electrical heat source study
+        run: python project/scripts/distributed_source_study.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/distributed_source_study.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-3-pulse-qc
+          path: output/
+          if-no-files-found: warn
+          retention-days: 30
