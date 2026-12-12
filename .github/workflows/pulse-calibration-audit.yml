@@ -12,6 +12,9 @@ on:
       - "scripts/pulse_thermal_transfer.py"
       - "scripts/cc_frozen_benchmark.py"
       - "scripts/sheet_thermal_fvm.py"
+      - "scripts/ir_observation.py"
+      - "scripts/pulse_spatial_comparison.py"
+      - "tests/test_ir_observation.py"
       - "scripts/verify_sheet_thermal.py"
       - "tests/test_sheet_thermal_fvm.py"
       - "tests/test_cc_frozen_benchmark.py"
@@ -69,6 +72,8 @@ jobs:
         run: python project/scripts/cc_frozen_benchmark.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/cc_frozen_benchmark.json
       - name: Synthetic spatial thermal solver verification
         run: python project/scripts/verify_sheet_thermal.py --output output/sheet_verification.json
+      - name: Conditional spatial IR field comparison
+        run: python project/scripts/pulse_spatial_comparison.py upstream/data output/pulse_transfer.json output/conditional_thermal_fit.json --output output/spatial_comparison.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
