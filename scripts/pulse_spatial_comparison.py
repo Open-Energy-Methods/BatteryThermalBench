@@ -22,7 +22,7 @@ EDGE_FRACTIONS=(0.,.25,.5)
 STRIDE=25
 
 
-def fields(q,ambient,t0,capacity,g,k,fraction,indices):
+def fields(q,ambient,t0,capacity,g,k,fraction,indices,source_fields=None):
     s=Sheet(LX,LY,THICK,24,32,capacity/(LX*LY*THICK),k,k)
     face=s.face_conductance((1-fraction)*g/(2*LX*LY),(1-fraction)*g/(2*LX*LY))
     patch=s.edge_patch("north",.12*LX,.36*LX,1.)+s.edge_patch("north",.64*LX,.88*LX,1.)
@@ -35,8 +35,13 @@ def fields(q,ambient,t0,capacity,g,k,fraction,indices):
     out=[t.copy()] if 0 in requested else []
     closure=0.
     net=0.
+    if source_fields is not None:
+        source_fields=np.asarray(source_fields,dtype=float)
+        if source_fields.shape!=(len(q),*s.shape) or not np.isfinite(source_fields).all() or not np.allclose(source_fields.sum(axis=(1,2)),q,rtol=1e-10,atol=1e-10):
+            raise ValueError('distributed source must conserve interval power')
     for j,p in enumerate(q):
-        t,e=a.step(t,p/(s.nx*s.ny),(ambient[j],ambient[j]))
+        power=p/(s.nx*s.ny) if source_fields is None else source_fields[j]
+        t,e=a.step(t,power,(ambient[j],ambient[j]))
         closure=max(closure,abs(e["closure_J"]))
         net+=e["closure_J"]
         if j+1 in requested:
